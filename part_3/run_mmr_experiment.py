@@ -14,7 +14,7 @@ CANDIDATE_POOL_SIZE = 100
 RECOMMENDATION_SIZE = 10
 K = 10
 
-LAMBDA_VALUES = np.round(np.arange(0.0, 1.01, 0.1), 2)
+LAMBDA_VALUES = np.round(np.arange(0.0, 1.01, 0.05), 2)
 
 # Best configuration from Part 2
 MARKOV_CONFIG = {
@@ -96,19 +96,19 @@ def run_validation_experiment(
 
     for lambda_ in LAMBDA_VALUES:
 
-        print(f"\n========== LAMBDA = {lambda_:.1f} ==========")
+        print(f"\n========== LAMBDA = {lambda_:.2f} ==========")
 
         # Apply MMR to the candidate pool.
         recommendation_cache = Path(
-            f"part_3/cache/validation_recommendations_lambda_{lambda_:.1f}.pkl"
+            f"part_3/cache/validation_recommendations_lambda_{lambda_:.2f}.pkl"
         )
 
         if recommendation_cache.exists():
-            print(f"Loading cached recommendations for lambda={lambda_:.1f}")
+            print(f"Loading cached recommendations for lambda={lambda_:.2f}")
             recommendations = pd.read_pickle(recommendation_cache)
 
         else:
-            print(f"No cache, generating recommendations for lambda={lambda_:.1f}")
+            print(f"No cache, generating recommendations for lambda={lambda_:.2f}")
 
             recommendations = rerank_mmr(
                 candidates=candidates,
@@ -125,10 +125,10 @@ def run_validation_experiment(
         # Evaluate on warm users only.
         # Training history determines which users are warm.
         # Cache the evaluation metrics for this lambda value.
-        metrics_cache = Path(f"part_3/cache/validation_metrics_lambda_{lambda_:.1f}.pkl")
+        metrics_cache = Path(f"part_3/cache/validation_metrics_lambda_{lambda_:.2f}.pkl")
 
         if metrics_cache.exists():
-            print(f"Loading cached metrics for lambda={lambda_:.1f}")
+            print(f"Loading cached metrics for lambda={lambda_:.2f}")
             result = pd.read_pickle(metrics_cache)
         else:
             metrics = metric_evaluation_warm_users(
