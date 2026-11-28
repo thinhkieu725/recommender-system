@@ -208,13 +208,23 @@ def run_final_test_experiment(
         **RECOMMEND_CONFIG,
     )
 
-    original_metrics = p1.metric_evaluation(
-        predictions=original_recommendations,
-        ground_truth=test,
-        catalogue=movies["movie_id"],
-        k=K,
-        relevance_threshold=4,
-    )
+    original_metrics = {
+        **p1.metric_evaluation(
+            predictions=original_recommendations,
+            ground_truth=test,
+            catalogue=movies["movie_id"],
+            k=K,
+            relevance_threshold=4,
+        ),
+        # Calibration uses the same history the refitted model was trained on.
+        **evaluate_diversity(
+            predictions=original_recommendations,
+            ratings_history=train_valid,
+            movies=movies,
+            catalogue=movies["movie_id"],
+            k=K,
+        ),
+    }
 
     # Apply MMR using the lambda selected on validation.
     recommendations = rerank_mmr(
@@ -225,13 +235,22 @@ def run_final_test_experiment(
     )
 
     # Evaluate on the test set.
-    metrics = p1.metric_evaluation(
-        predictions=recommendations,
-        ground_truth=test,
-        catalogue=movies["movie_id"],
-        k=K,
-        relevance_threshold=4,
-    )
+    metrics = {
+        **p1.metric_evaluation(
+            predictions=recommendations,
+            ground_truth=test,
+            catalogue=movies["movie_id"],
+            k=K,
+            relevance_threshold=4,
+        ),
+        **evaluate_diversity(
+            predictions=recommendations,
+            ratings_history=train_valid,
+            movies=movies,
+            catalogue=movies["movie_id"],
+            k=K,
+        ),
+    }
 
     return (
         candidates,
@@ -370,8 +389,17 @@ if __name__ == "__main__":
 
     print("\nSelected MMR configuration:")
     print(f"Lambda: {selected_lambda}")
-    print("\nOriginal Markov test metrics:")
-    print(original_test_metrics)
-    print("\nMMR test metrics:")
-    print(test_metrics)
+    test_results = pd.DataFrame(
+        [
+            {"model": "Markov", "lambda": np.nan, **original_test_metrics},
+            {"model": "Markov + MMR", "lambda": selected_lambda, **test_metrics},
+        ]
+    )
+
+    print("\n========== TEST RESULTS (accuracy + diversity) ==========")
+    print(test_results.to_string(index=False))
+
+    test_results.to_csv("part_3/test_metrics.csv", index=False)
+    print("\nSaved test metrics to part_3/test_metrics.csv")
+
     test_recommendations.to_csv("part_3/test_recommendations.csv", index=False)
