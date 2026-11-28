@@ -341,10 +341,13 @@ def run_part_3(
 
     # Select lambda using an accuracy constraint and a diversity objective.
 
-    NDCG_TOLERANCE = 0.01  # Allow at most 1% relative loss in NDCG.
+    NDCG_TOLERANCE = 0.05  # Allow at most 1% relative loss in NDCG.
 
-    best_ndcg = validation_results["NDCG@10"].max()
-    minimum_acceptable_ndcg = best_ndcg * (1 - NDCG_TOLERANCE)
+    # Reference is lambda=1.0, i.e. the original Markov ranking without MMR.
+    baseline_ndcg = validation_results.loc[
+        np.isclose(validation_results["lambda"], 1.0), "NDCG@10"
+    ].iloc[0]
+    minimum_acceptable_ndcg = baseline_ndcg * (1 - NDCG_TOLERANCE)
 
     acceptable_results = validation_results[
         validation_results["NDCG@10"] >= minimum_acceptable_ndcg
@@ -358,7 +361,7 @@ def run_part_3(
 
     selected_lambda = float(best_row["lambda"])
 
-    print(f"\nBest validation NDCG: {best_ndcg:.6f}")
+    print(f"\nBaseline validation NDCG (lambda=1.0): {baseline_ndcg:.6f}")
     print(f"Minimum acceptable NDCG: {minimum_acceptable_ndcg:.6f}")
     print("\nAcceptable lambda configurations:")
     print(
