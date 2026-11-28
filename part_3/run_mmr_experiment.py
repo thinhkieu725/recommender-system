@@ -7,6 +7,7 @@ from part_2.markov import fit_markov_models, recommend_markov
 from part_1.part_1 import metric_evaluation_warm_users
 from part_3.mmr import rerank_mmr
 from part_3.diversity_metrics import evaluate_diversity
+from part_3.plot_acc_div_curve import plotting_accdiv_curve
 
 
 # 1. Experiment configuration
@@ -336,6 +337,14 @@ def run_part_3(
 
     validation_metrics_path = OUTPUT_DIR / "validation_metrics.csv"
     validation_results.to_csv(validation_metrics_path, index=False)
+
+    # Plot accuracy-diversity frontier
+    output_path = Path("part_3/validation_accuracy_diversity.png")
+    plotting_accdiv_curve(
+        pd.read_csv("part_3/validation_metrics.csv"),
+        output_path,
+        split="validation",
+    )
 
     print(f"\nSaved validation metrics to {validation_metrics_path}")
 

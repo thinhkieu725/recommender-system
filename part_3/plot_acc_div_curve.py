@@ -10,7 +10,7 @@ def plotting_accdiv_curve(
 ):
     """ Plot the accuracy-diversity frontier"""
 
-    sweep = pd.read_csv("part_3/validation_metrics.csv").sort_values("lambda")
+    sweep = results.sort_values("lambda")
 
 
     fig, ax = plt.subplots(figsize=(8, 5), layout="constrained")
@@ -20,6 +20,7 @@ def plotting_accdiv_curve(
         marker="o",
         label="MMR sweep",
         title="Validation accuracy–diversity curve",
+        ax = ax
     )
 
     baseline = sweep.loc[sweep["lambda"].eq(1.0)]
@@ -39,5 +40,7 @@ def plotting_accdiv_curve(
     )
     ax.legend()
     output_path.parent.mkdir(parents=True, exist_ok=True)
+
     fig.savefig(output_path, dpi=200)
     plt.show()
+    plt.close(fig)
