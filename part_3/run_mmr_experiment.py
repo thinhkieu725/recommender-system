@@ -36,7 +36,11 @@ OUTPUT_DIR = Path(__file__).resolve().parent
 CACHE_DIR = OUTPUT_DIR / "cache"
 
 # 2. Generate Markov candidate pool
-def generate_candidates(train: pd.DataFrame,movies: pd.DataFrame) -> pd.DataFrame:
+def generate_candidates(
+    train: pd.DataFrame,
+    validation: pd.DataFrame,
+    movies: pd.DataFrame,
+) -> pd.DataFrame:
 
     # Fit Markov model using training data only.
     models = fit_markov_models(
@@ -44,8 +48,12 @@ def generate_candidates(train: pd.DataFrame,movies: pd.DataFrame) -> pd.DataFram
         **MARKOV_CONFIG,
     )
 
-    # Only users with training history can be recommended to.
-    user_ids = train["user_id"].unique().tolist()
+    # Recommend only to validation users with training history (warm users).
+    # This mirrors the test setup, so accuracy and diversity metrics are
+    # computed on the same population, and coverage/Gini are comparable
+    # between validation and test.
+    is_warm = validation["user_id"].isin(train["user_id"])
+    user_ids = validation.loc[is_warm, "user_id"].unique().tolist()
 
     # Generate a larger candidate pool than the final list.
     candidates = recommend_markov(
@@ -80,6 +88,7 @@ def run_validation_experiment(
         print("Generating validation candidates...")
         candidates = generate_candidates(
             train=train,
+            validation=validation,
             movies=movies,
         )
 
