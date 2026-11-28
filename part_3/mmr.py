@@ -58,23 +58,27 @@ def cosine_distance(vector_a: np.ndarray, vector_b: np.ndarray) -> float:
 
 def normalize_relevance(scores: pd.Series) -> np.ndarray:
     """
-    Normalize recommendation scores to the range [0, 1].
+    Normalize recommendation scores to the range [0, 1] by dividing
+    by the user's top score.
 
-    If all scores are equal, use their original ranking instead.
-    This preserves the original ordering when lambda = 1.
+    If all scores are zero, use the original ranking instead.
+    Dividing by a positive constant preserves the original ordering
+    when lambda = 1.
     """
     scores = pd.to_numeric(scores, errors="coerce").to_numpy(dtype=float)
 
     if not np.isfinite(scores).all():
         raise ValueError("All candidate scores must be finite.")
 
-    min_score = scores.min()
+    if (scores < 0).any():
+        raise ValueError("Candidate scores must be non-negative.")
+
     max_score = scores.max()
 
-    if max_score > min_score:
-        return (scores - min_score) / (max_score - min_score)
+    if max_score > 0:
+        return scores / max_score
 
-    # All scores are equal: use the original candidate order.
+    # All scores are zero: use the original candidate order.
     n = len(scores)
 
     if n == 1:
