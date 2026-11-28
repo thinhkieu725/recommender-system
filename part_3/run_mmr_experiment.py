@@ -30,8 +30,10 @@ RECOMMEND_CONFIG = {
     "score_weighting": "rating",
 }
 
-CACHE_DIR = Path("part_3/cache")
-CACHE_DIR.mkdir(parents=True, exist_ok=True)
+# Anchor paths to this file so the script works from any working directory.
+# Directories are created lazily when something is written (no import side effects).
+OUTPUT_DIR = Path(__file__).resolve().parent
+CACHE_DIR = OUTPUT_DIR / "cache"
 
 # 2. Generate Markov candidate pool
 def generate_candidates(train: pd.DataFrame,movies: pd.DataFrame) -> pd.DataFrame:
@@ -68,7 +70,7 @@ def run_validation_experiment(
     # exactly the same candidate pool.
 
     # generate candidate with cache to reduce runtime
-    candidate_cache = Path("part_3/cache/validation_candidates.pkl")
+    candidate_cache = CACHE_DIR / "validation_candidates.pkl"
 
     if candidate_cache.exists():
         print("Loading cached validation candidates...")
@@ -99,8 +101,8 @@ def run_validation_experiment(
         print(f"\n========== LAMBDA = {lambda_:.2f} ==========")
 
         # Apply MMR to the candidate pool.
-        recommendation_cache = Path(
-            f"part_3/cache/validation_recommendations_lambda_{lambda_:.2f}.pkl"
+        recommendation_cache = (
+            CACHE_DIR / f"validation_recommendations_lambda_{lambda_:.2f}.pkl"
         )
 
         if recommendation_cache.exists():
@@ -125,7 +127,7 @@ def run_validation_experiment(
         # Evaluate on warm users only.
         # Training history determines which users are warm.
         # Cache the evaluation metrics for this lambda value.
-        metrics_cache = Path(f"part_3/cache/validation_metrics_lambda_{lambda_:.2f}.pkl")
+        metrics_cache = CACHE_DIR / f"validation_metrics_lambda_{lambda_:.2f}.pkl"
 
         if metrics_cache.exists():
             print(f"Loading cached metrics for lambda={lambda_:.2f}")
@@ -261,35 +263,24 @@ def run_final_test_experiment(
     )
 
 
-# 4. Run the experiment
-import argparse
+# 4. Full Part 3 pipeline
+def run_part_3(
+    ratings_train: pd.DataFrame,
+    ratings_validation: pd.DataFrame,
+    ratings_test: pd.DataFrame,
+    movies: pd.DataFrame,
+) -> pd.DataFrame:
+    """
+    Run the full MMR experiment: validation sweep over lambda, lambda=1 sanity
+    check, lambda selection, and final test evaluation (accuracy + diversity).
 
-def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(
-        description="Recommender system project full run on MovieLens 1M dataset."
-    )
-    parser.add_argument(
-        "--data-dir",
-        type=Path,
-        required=True,
-        help="directory containing ratings.dat, movies.dat and users.dat",
-    )
-    return parser.parse_args()
+    Called from run_all.py, or standalone via `python -m part_3.run_mmr_experiment`.
 
-if __name__ == "__main__":
+    IF ANYTHING MAJOR CHANGES IN THE LOGIC, PLEASE REMOVE THE OLD CACHE!
 
-    # IF CHANGES ANYTHING MAJOR IN THE LOGIC, PLEASE REMOVE THE OLD CACHE!
-
-    args = parse_args()
-
-    # --- PART 1: Data, protocol, baselines ---
-    p1.check_data_dir(args.data_dir)
-    users, movies, ratings = p1.load_data(args.data_dir)
-    # p1.characterize_data(users, movies, ratings)
-
-    ratings_train, ratings_validation, ratings_test = p1.split_data_temporally(ratings)
-    ratings_train_valid = pd.concat([ratings_train, ratings_validation], ignore_index=True)
-    
+    Output:
+    - DataFrame with one test row for the Markov baseline and one for Markov + MMR.
+    """
     candidates, recommendations_by_lambda, validation_results = (
         run_validation_experiment(
             train=ratings_train,
@@ -299,11 +290,11 @@ if __name__ == "__main__":
     )
 
     missing_metadata = (set(candidates["movie_id"]) - set(movies["movie_id"]))
-    
+
     if missing_metadata:
         raise ValueError("Some candidate movies are missing genre metadata.")
     print(f"Candidates missing movie metadata: {len(missing_metadata)}")
-    
+
     original_top_10 = (
         candidates
         .sort_values(["user_id", "rank"], kind="stable")
@@ -334,11 +325,10 @@ if __name__ == "__main__":
     print("\n========== VALIDATION RESULTS ==========")
     print(validation_results.to_string(index=False))
 
-    Path("part_3").mkdir(parents=True, exist_ok=True)
+    validation_metrics_path = OUTPUT_DIR / "validation_metrics.csv"
+    validation_results.to_csv(validation_metrics_path, index=False)
 
-    validation_results.to_csv("part_3/validation_metrics.csv", index=False)
-
-    print("\nSaved validation metrics to part_3/validation_metrics.csv")
+    print(f"\nSaved validation metrics to {validation_metrics_path}")
 
     # Select lambda using an accuracy constraint and a diversity objective.
 
@@ -369,8 +359,6 @@ if __name__ == "__main__":
     )
 
     print(f"\nSelected lambda: {selected_lambda}")
-
-    print(f"\nSelected lambda: {selected_lambda}")
     print("\n========== FINAL MMR TEST EVALUATION ==========")
 
     (
@@ -399,7 +387,36 @@ if __name__ == "__main__":
     print("\n========== TEST RESULTS (accuracy + diversity) ==========")
     print(test_results.to_string(index=False))
 
-    test_results.to_csv("part_3/test_metrics.csv", index=False)
-    print("\nSaved test metrics to part_3/test_metrics.csv")
+    test_metrics_path = OUTPUT_DIR / "test_metrics.csv"
+    test_results.to_csv(test_metrics_path, index=False)
+    print(f"\nSaved test metrics to {test_metrics_path}")
 
-    test_recommendations.to_csv("part_3/test_recommendations.csv", index=False)
+    test_recommendations.to_csv(OUTPUT_DIR / "test_recommendations.csv", index=False)
+
+    return test_results
+
+
+# 5. Standalone entry point
+import argparse
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Part 3 (MMR re-ranking) on MovieLens 1M dataset."
+    )
+    parser.add_argument(
+        "--data-dir",
+        type=Path,
+        required=True,
+        help="directory containing ratings.dat, movies.dat and users.dat",
+    )
+    return parser.parse_args()
+
+if __name__ == "__main__":
+    args = parse_args()
+
+    p1.check_data_dir(args.data_dir)
+    users, movies, ratings = p1.load_data(args.data_dir)
+
+    ratings_train, ratings_validation, ratings_test = p1.split_data_temporally(ratings)
+
+    run_part_3(ratings_train, ratings_validation, ratings_test, movies)
