@@ -176,7 +176,7 @@ def rerank_mmr(
 
                 # First recommendation is selected by relevance alone.
                 if not selected_indices:
-                    diversity = 0.0
+                    max_similarity = 0.0
 
                 else:
                     # Distance to the most similar already selected item.
@@ -192,17 +192,14 @@ def rerank_mmr(
                             )
                         )
 
-                    diversity = min(distances) # min cosine distance = max similarity
+                    # similarity = 1 - cosine_distance, so the maximum
+                    # similarity corresponds to the minimum cosine distance.
+                    max_similarity = 1.0 - min(distances)
 
-                # Mathematically:
-                # similarity = 1 - cosine_distance, maximum similarity means minimum cosine distance
-                # So MMR(i) = lambda . Rel(i) - (1 - lambda) . max(Similarity(i,j))
-                #           = lambda . Rel(i) - (1 - lambda) . (1 - min(Distance(i,j)))
-                #           = lambda . Rel(i) + (1 - lambda) . (min(Distance(i,j))  - (1 - lambda)
-                # The final term - (1 - lambda) is constant across candidates. 
-                # It does not affect which movie is selected so it can be omitted.
-                # Final equation: MMR(i) = lambda . Rel(i) + (1 - lambda) . min(distance(i,j))
-                mmr_score = (lambda_ * relevance[candidate_index] + (1.0 - lambda_) * diversity)
+                # MMR(i) = lambda . Rel(i) - (1 - lambda) . max(Similarity(i,j))
+                #        = lambda . Rel(i) - (1 - lambda) . (1 - min(Distance(i,j)))
+                # Kept in the full form so stored scores match the slide formula.
+                mmr_score = (lambda_ * relevance[candidate_index] - (1.0 - lambda_) * max_similarity)
 
                 # Strict comparison preserves original order on ties.
                 if mmr_score > best_mmr_score:
