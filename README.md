@@ -43,3 +43,5 @@ python run_all.py --data-dir data
 The online version of the report (updated by progress) is available here: https://tuni-my.sharepoint.com/:w:/g/personal/thinh_kieu_tuni_fi/IQC_ADOi9-qQQaiSvtbzi-R2AUEQSeUp_zPaiOACLS1eeN0?e=cveboe.
 
 The online version of the result spreadsheet (updated by progress) is available here: https://tuni-my.sharepoint.com/:x:/g/personal/thinh_kieu_tuni_fi/IQCezm202h_nS4SJrDQcPeYwAUQ3ZINhiafv4jfPM7H8tM4?e=hQtCSv
+
+The online version of the presentation slides (updated by progress) is available here: https://tuni-my.sharepoint.com/:p:/g/personal/duc_h_le_tuni_fi/IQAZryZ5rceoQYd50TqG9X7uAZPYFOXxKPvV4OCkyDN_n-4?e=Kwvsd3
