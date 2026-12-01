@@ -8,6 +8,7 @@ import part_2.content_based as cb
 import part_2.markov as mk
 import part_2.markov_tuning as mk_tune
 from part_2.markov_ablatation import markov_sparsity_test
+from part_3.run_mmr_experiment import run_part_3
 
 
 def parse_args() -> argparse.Namespace:
@@ -296,6 +297,10 @@ def main() -> None:
     )
 
     # ========== END OF MARKOV CHAIN EVALUATION ==========
+
+    # --- PART 3: Diversity re-ranking (MMR on Markov candidates) ---
+    # Also runnable standalone: python -m part_3.run_mmr_experiment --data-dir <dir>
+    run_part_3(ratings_train, ratings_validation, ratings_test, movies)
 
 
 if __name__ == "__main__":
